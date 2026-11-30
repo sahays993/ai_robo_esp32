@@ -86,7 +86,7 @@ For another deployment, use:
 - **Start command:** `uvicorn server:app --host 0.0.0.0 --port $PORT`
 - **Environment variables:** add `GROQ_API_KEY`, `DEVICE_TOKEN`, and optionally `UI_PASSWORD` in Render's dashboard. Do not upload `.env`.
 
-To connect the ESP32 to this Render service, join the ESP32 hotspot, open **WiFi setup**, and set the AI server host to `ai-robo-esp32.onrender.com` and port to `443`. The firmware uses TLS with CA verification on port 443 and waits for the system clock to synchronize; other ports use plain WebSocket for local development.
+On a fresh firmware setup, the ESP32 defaults to `ai-robo-esp32.onrender.com` on port `443`. Join the ESP32 hotspot and configure Wi-Fi; the server address can be changed under **WiFi setup → AI server**. The firmware uses TLS with CA verification on port 443 and waits for the system clock to synchronize; other ports use plain WebSocket for local development. Previously saved server settings are preserved.
 
 ## Security notes
 

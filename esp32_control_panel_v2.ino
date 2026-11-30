@@ -19,6 +19,8 @@
 
 const char* AP_SSID = "ESP32-Control";
 const char* AP_PASS = "12345678";          // at least 8 characters
+const char* DEFAULT_SERVER_HOST = "ai-robo-esp32.onrender.com";
+const uint16_t DEFAULT_SERVER_PORT = 443;
 
 const char RENDER_CA_CERT[] PROGMEM = R"cert(-----BEGIN CERTIFICATE-----
 MIIB3DCCAYOgAwIBAgINAgPlfvU/k/2lCSGypjAKBggqhkjOPQQDAjBQMSQwIgYDVQQLExtHbG9i
@@ -154,8 +156,8 @@ nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
   </div>
   <div class="card"><h2>AI server</h2>
     <div id="sst">Not set</div>
-    <input id="shost" placeholder="Server hostname or IP" autocapitalize="off" autocorrect="off" style="margin-top:8px">
-    <input id="sport" value="8000" inputmode="numeric" style="margin-top:8px">
+    <input id="shost" value="ai-robo-esp32.onrender.com" placeholder="Server hostname or IP" autocapitalize="off" autocorrect="off" style="margin-top:8px">
+    <input id="sport" value="443" inputmode="numeric" style="margin-top:8px">
     <div class="row" style="margin-top:10px"><button onclick="saveServer()">Save server</button></div>
     <div class="note">For a local server use the same WiFi; for Render use its hostname and port 443.</div>
   </div>
@@ -565,8 +567,14 @@ void setup() {
   }
   WiFi.setAutoReconnect(true);
 
-  srvHost = prefs.getString("srv", "");
-  srvPort = prefs.getInt("sport", 8000);
+  String savedServerHost = prefs.getString("srv", "");
+  if (savedServerHost.length()) {
+    srvHost = savedServerHost;
+    srvPort = prefs.getInt("sport", DEFAULT_SERVER_PORT);
+  } else {
+    srvHost = DEFAULT_SERVER_HOST;
+    srvPort = DEFAULT_SERVER_PORT;
+  }
 
   long sum = 0;                              // touch calibration: keep your hand off D27 now
   for (int i = 0; i < 20; i++) { sum += touchRead(TOUCH_PIN); delay(10); }
