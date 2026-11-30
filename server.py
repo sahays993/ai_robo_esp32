@@ -5,7 +5,7 @@ Optional environment variables:
   DEVICE_TOKEN       must match DEVICE_TOKEN in the ESP32 sketch (default "changeme-device")
   UI_PASSWORD        password for the phone page (empty = no password, home network only)
   GROQ_API_KEY       enables Groq for open questions (otherwise simple rules only)
-  GROQ_MODEL         model name, default llama-3.3-70b-versatile
+  GROQ_MODEL         model name, default openai/gpt-oss-120b
 """
 from __future__ import annotations
 import asyncio, datetime, json, logging, os, random
@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 DEVICE_TOKEN = os.getenv("DEVICE_TOKEN", "changeme-device")
 UI_PASSWORD = os.getenv("UI_PASSWORD", "")
-BOT_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+BOT_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 FACES = {"neutral", "happy", "sad", "thinking", "surprised", "sleepy", "listening"}
 
 try:
