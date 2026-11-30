@@ -95,7 +95,8 @@ def rule_reply(text: str):
 def llm_reply(text: str):
     r = llm.chat.completions.create(
         model=BOT_MODEL,
-        max_tokens=80,
+        max_completion_tokens=256,
+        reasoning_effort="low",
         messages=[
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": text},
