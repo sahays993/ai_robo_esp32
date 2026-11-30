@@ -15,9 +15,22 @@
 #include <WebSocketsClient.h>   // library: WebSockets by Markus Sattler
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
+#include <time.h>
 
 const char* AP_SSID = "ESP32-Control";
 const char* AP_PASS = "12345678";          // at least 8 characters
+
+const char RENDER_CA_CERT[] PROGMEM = R"cert(-----BEGIN CERTIFICATE-----
+MIIB3DCCAYOgAwIBAgINAgPlfvU/k/2lCSGypjAKBggqhkjOPQQDAjBQMSQwIgYDVQQLExtHbG9i
+YWxTaWduIEVDQyBSb290IENBIC0gUjQxEzARBgNVBAoTCkdsb2JhbFNpZ24xEzARBgNVBAMTCkds
+b2JhbFNpZ24wHhcNMTIxMTEzMDAwMDAwWhcNMzgwMTE5MDMxNDA3WjBQMSQwIgYDVQQLExtHbG9i
+YWxTaWduIEVDQyBSb290IENBIC0gUjQxEzARBgNVBAoTCkdsb2JhbFNpZ24xEzARBgNVBAMTCkds
+b2JhbFNpZ24wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAS4xnnTj2wlDp8uORkcA6SumuU5BwkW
+ymOxuYb4ilfBV85C+nOh92VC/x7BALJucw7/xyHlGKSq2XE/qNS5zowdo0IwQDAOBgNVHQ8BAf8E
+BAMCAYYwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQUVLB7rUW44kB/+wpu+74zyTyjhNUwCgYI
+KoZIzj0EAwIDRwAwRAIgIk90crlgr/HmnKAWBVBfw147bmF0774BxL4YSFlhgjICICadVGNA3jdg
+UM/I2O2dgq43mLyjj0xMqTQrbO/7lZsm
+-----END CERTIFICATE-----)cert";
 
 // OLED (SPI) pins, same as your wiring
 #define OLED_MOSI  23
@@ -46,6 +59,7 @@ int srvPort = 8000;
 bool wsUp = false, wsStarted = false, pttDown = false;
 int touchThresh = 0;
 String botFace = "neutral", stateText = "Ready", botText = "";
+bool ntpRequested = false;
 
 const char PAGE[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
@@ -140,10 +154,10 @@ nav button.on{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
   </div>
   <div class="card"><h2>AI server</h2>
     <div id="sst">Not set</div>
-    <input id="shost" placeholder="Laptop address, e.g. 192.168.1.5" inputmode="decimal" style="margin-top:8px">
+    <input id="shost" placeholder="Server hostname or IP" autocapitalize="off" autocorrect="off" style="margin-top:8px">
     <input id="sport" value="8000" inputmode="numeric" style="margin-top:8px">
     <div class="row" style="margin-top:10px"><button onclick="saveServer()">Save server</button></div>
-    <div class="note">Your laptop and the ESP32 must be on the same WiFi.</div>
+    <div class="note">For a local server use the same WiFi; for Render use its hostname and port 443.</div>
   </div>
 </section>
 
@@ -299,7 +313,19 @@ void manageWs() {
   bool online = WiFi.status() == WL_CONNECTED && srvHost.length();
   if (online && !wsStarted) {
     wsUrl = "/ws/device?token=" + String(DEVICE_TOKEN);
-    ws.begin(srvHost.c_str(), srvPort, wsUrl.c_str());
+    if (srvPort == 443) {
+      if (!ntpRequested) {
+        configTime(0, 0, "pool.ntp.org", "time.nist.gov");
+        ntpRequested = true;
+      }
+      if (time(nullptr) < 1735689600) {
+        stateText = "Syncing time";
+        return;
+      }
+      ws.beginSslWithCA(srvHost.c_str(), srvPort, wsUrl.c_str(), RENDER_CA_CERT);
+    } else {
+      ws.begin(srvHost.c_str(), srvPort, wsUrl.c_str());
+    }
     ws.onEvent(wsEvent);
     ws.setReconnectInterval(3000);
     ws.enableHeartbeat(15000, 3000, 2);

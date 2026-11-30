@@ -76,6 +76,18 @@ The server listens on port `8000` and all network interfaces. Keep the terminal 
 
 The ESP32 hotspot remains available while it joins the configured Wi-Fi network. The phone may need to switch between that hotspot and the home network to access the corresponding page.
 
+## Render deployment
+
+The Python server is deployed as a Render Web Service at <https://ai-robo-esp32.onrender.com>. The current service uses Render's free instance, which may spin down after inactivity.
+
+For another deployment, use:
+
+- **Build command:** `pip install -r requirements.txt`
+- **Start command:** `uvicorn server:app --host 0.0.0.0 --port $PORT`
+- **Environment variables:** add `GROQ_API_KEY`, `DEVICE_TOKEN`, and optionally `UI_PASSWORD` in Render's dashboard. Do not upload `.env`.
+
+To connect the ESP32 to this Render service, join the ESP32 hotspot, open **WiFi setup**, and set the AI server host to `ai-robo-esp32.onrender.com` and port to `443`. The firmware uses TLS with CA verification on port 443 and waits for the system clock to synchronize; other ports use plain WebSocket for local development.
+
 ## Security notes
 
 - The hotspot password (`12345678`) and device token (`changeme-device`) are development defaults. Change them before using the device in an untrusted setting; if you change the token, keep the server and firmware values in sync.
